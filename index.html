@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Valentine Surprise 💖</title>
+
+  <style>
+    body{
+      margin:0; font-family:'Poppins','Comic Sans MS',cursive;
+      background: radial-gradient(circle at top, #ffafbd, #ffc3a0);
+      min-height:100vh; display:flex; justify-content:center; align-items:center; overflow:hidden;
+    }
+
+    /* Floating hearts */
+    .heart{ position:fixed; bottom:-30px; width:18px; height:18px; background:#ff4d6d; transform:rotate(45deg); opacity:.8; animation: floatUp 7s linear infinite; }
+    .heart::before,.heart::after{ content:''; position:absolute; width:18px; height:18px; background:#ff4d6d; border-radius:50%; }
+    .heart::before{ left:-9px; }
+    .heart::after{ top:-9px; }
+    @keyframes floatUp{ to{ transform:translateY(-120vh) rotate(45deg) scale(1.4); } }
+
+    .card{
+      background:#fff; border-radius:26px; padding:28px 24px 60px;
+      width:90%; max-width:440px; text-align:center; position:relative;
+      box-shadow:0 30px 70px rgba(0,0,0,.3);
+      animation:pop .6s ease;
+    }
+    @keyframes pop{ from{transform:scale(.7);opacity:0} to{transform:scale(1);opacity:1} }
+
+    h1,h2{ color:#e63946; }
+
+    /* Cartoon couple (GIF placeholder) */
+    .couple{
+      width:140px; height:140px; margin:0 auto 10px;
+      background:url('https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif') center/cover no-repeat;
+      border-radius:20px;
+    }
+
+    button{
+      background:linear-gradient(135deg,#ff4d6d,#e63946); color:#fff;
+      border:none; padding:12px 18px; margin:10px 0;
+      border-radius:16px; cursor:pointer; font-size:16px; width:100%;
+    }
+
+    .yes-glow{ animation:pulse 1.2s infinite; }
+    @keyframes pulse{ 0%{box-shadow:0 0 0 0 rgba(255,77,109,.7)} 70%{box-shadow:0 0 0 18px rgba(255,77,109,0)} }
+
+    .hidden{ display:none }
+    .no-btn{ position:absolute }
+
+    /* Shake */
+    .shake{ animation:shake .4s }
+    @keyframes shake{0%{transform:translateX(0)}25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-8px)}100%{transform:translateX(0)}}
+
+    /* Popup modal */
+    .modal{
+      position:fixed; inset:0; background:rgba(0,0,0,.55);
+      display:flex; align-items:center; justify-content:center; z-index:100;
+    }
+    .modal-box{
+      background:#fff; padding:26px; border-radius:22px; text-align:center;
+      animation:pop .4s ease; width:85%; max-width:360px;
+    }
+    .modal-box h3{ color:#e63946 }
+
+    /* Warning */
+    .warning{ position:absolute; bottom:10px; left:0; right:0; font-size:13px; color:#6a040f; animation:shake 1.5s infinite }
+
+    /* Fullscreen YES */
+    .fullscreen{ position:fixed; inset:0; background:radial-gradient(circle,#ffd1dc,#ff8fab); z-index:90; display:flex; flex-direction:column; justify-content:center; align-items:center; animation:pop .5s }
+
+  </style>
+</head>
+<body>
+
+  <div class="card" id="card">
+
+    <div id="startScreen">
+      <div class="couple"></div>
+      <h2>You need to answer all the questions to unlock the surprise 💝</h2>
+      <button id="startBtn">OK 💖</button>
+    </div>
+
+    <div id="quiz" class="hidden"></div>
+    <div id="warning" class="warning hidden">⚠️ You can't select NO because I will kill you if you won't.</div>
+
+  </div>
+
+<script>
+ document.addEventListener('DOMContentLoaded',()=>{
+
+  setInterval(()=>{
+    const h=document.createElement('div'); h.className='heart';
+    h.style.left=Math.random()*100+'vw'; h.style.animationDuration=5+Math.random()*4+'s';
+    document.body.appendChild(h); setTimeout(()=>h.remove(),9000);
+  },350);
+
+  const questions=[
+    {q:'When did we start dating?', options:['11th May 2021','10th May 2021','11th June 2021','12th May 2021'], answer:'11th May 2021'},
+    {q:'Where did we first meet?', options:['Red Bridge Cafe (RBC)','RFC','Venkateswara Swamy Temple'], answer:'Red Bridge Cafe (RBC)'},
+    {q:'Where did we go on our first trip together?', options:['Kudremukh','Coorg','Chikmagalur','Wayanad'], answer:'Kudremukh'},
+    {q:'On which date did our conversation start?', options:['9th December 2020','8th December 2020','10th December 2020','9th January 2021'], answer:'9th December 2020'},
+    {q:'Our first kiss was on?', options:['13th May 2021','12th May 2021','14th May 2021','15th May 2021'], answer:'13th May 2021'},
+    {q:'Will you be my Valentine? 💖', options:['Yes 😍','No 🙄'], answer:'Yes 😍', special:true}
+  ];
+
+  let current=0;
+  const quiz=document.getElementById('quiz');
+  const startScreen=document.getElementById('startScreen');
+  const card=document.getElementById('card');
+  const warning=document.getElementById('warning');
+
+  document.getElementById('startBtn').onclick=startQuiz;
+
+  function startQuiz(){ startScreen.classList.add('hidden'); quiz.classList.remove('hidden'); loadQuestion(); }
+
+  function showPopup(text){
+    const m=document.createElement('div'); m.className='modal';
+    m.innerHTML=`<div class='modal-box'><h3>${text}</h3><br><button onclick='this.closest(".modal").remove()'>OK 💖</button></div>`;
+    document.body.appendChild(m);
+  }
+
+  function loadQuestion(){
+    const q=questions[current]; quiz.innerHTML=`<h2>${q.q}</h2>`; warning.classList.add('hidden');
+    q.options.forEach(opt=>{
+      const b=document.createElement('button'); b.textContent=opt;
+      if(q.special && opt.includes('Yes')) b.classList.add('yes-glow');
+      if(q.special && opt.includes('No')){ b.classList.add('no-btn'); b.onmouseenter=()=>moveNo(b); }
+      b.onclick=()=>check(opt); quiz.appendChild(b);
+    });
+    if(q.special) warning.classList.remove('hidden');
+  }
+
+  function moveNo(btn){ btn.style.transform=`translate(${Math.random()*260}px,${Math.random()*200}px)`; }
+
+  function check(sel){
+    const q=questions[current];
+    if(sel===q.answer){
+      showPopup('Yayy! 😍 Great job — here is a kiss for you 💋');
+      current++; if(current<questions.length) loadQuestion(); else finalScreen();
+    } else {
+      showPopup('Dare to choose wrong answer again 😈 I will beat you to death.');
+      card.classList.add('shake'); setTimeout(()=>card.classList.remove('shake'),400);
+    }
+  }
+
+  function finalScreen(){
+    quiz.innerHTML=`
+      <h1>Congratulations 💍💖</h1>
+      <div class='couple' style="background:url('https://media.giphy.com/media/MDJ9IbxxvDUQM/giphy.gif') center/cover no-repeat"></div>
+      <p>You won an opportunity to be a Valentine 💘</p>
+      <p><b>This opportunity has NO expiry 😉</b></p>
+      <p>💗 Pamper and cuddle whenever she wants</p>
+      <p>💗 You need to marry her soon</p>
+      <p>💗 Buy her everything she wants (No exceptions 😌)</p>
+      <p>💗 Love endlessly ♾️❤️</p>
+      <p>❗ This opportunity becomes INVALID if you ever yell at me 😌</p>
+    `;
+    warning.classList.add('hidden');
+  }
+
+ });
+</script>
+</body>
+</html>
